@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroDefect OS — Enterprise QMS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @media print {
+      #sidebar, #topbar, #toast-container, .no-print { display: none !important; }
+      #main-content { padding: 0 !important; margin: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen">
+
+  <!-- LOGIN VIEW -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-white to-indigo-50 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/40">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xl p-8 space-y-6">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-md">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight">ZeroDefect OS</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Enterprise Quality Management Platform</p>
+        </div>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1.5 text-slate-700 dark:text-slate-300">Username</label>
+          <input id="login-username" type="text" required autocomplete="off" placeholder="Enter username"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5 text-slate-700 dark:text-slate-300">Password</label>
+          <input id="login-password" type="password" required autocomplete="off" placeholder="Enter password"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <p id="login-error" class="text-xs text-rose-600 font-medium hidden"></p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+          Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="hidden min-h-screen w-full flex">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-all duration-200">
+      <div class="p-4 space-y-5 overflow-y-auto">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-sm">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+            <div class="sidebar-label min-w-0">
+              <div class="text-sm font-extrabold tracking-tight truncate">ZeroDefect OS</div>
+              <div class="text-[10px] text-slate-500 truncate">Enterprise QMS v2.5</div>
+            </div>
+          </div>
+          <button onclick="toggleSidebar()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+            <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="sidebar-label px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Overview</div>
+          <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Command Center</span></span>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="sidebar-label px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Inspection Floor</div>
+          <button data-nav="receiving" onclick="navigate('receiving')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="package-check" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Receiving</span></span>
+            <span id="badge-receiving" class="sidebar-label text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">0</span>
+          </button>
+          <button data-nav="line" onclick="navigate('line')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="activity" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">In-Process QA</span></span>
+            <span id="badge-line" class="sidebar-label text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">0</span>
+          </button>
+          <button data-nav="cmm" onclick="navigate('cmm')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="crosshair" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">CMM Inspection</span></span>
+            <span id="badge-cmm" class="sidebar-label text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">0</span>
+          </button>
+          <button data-nav="timesheet" onclick="navigate('timesheet')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="clock" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Timesheet</span></span>
+            <span id="badge-timesheet" class="sidebar-label text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 tabular-nums">0</span>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="sidebar-label px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Enterprise Quality</div>
+          <button data-nav="ncr" onclick="navigate('ncr')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">NCR &amp; 8D CAPA</span></span>
+            <span id="badge-ncr" class="sidebar-label text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 tabular-nums">0</span>
+          </button>
+          <button data-nav="suppliers" onclick="navigate('suppliers')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="truck" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Supplier Quality</span></span>
+          </button>
+          <button data-nav="gauges" onclick="navigate('gauges')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="ruler" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Calibration &amp; Gauges</span></span>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="sidebar-label px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Advanced Quality</div>
+          <button data-nav="spc" onclick="navigate('spc')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">SPC &amp; Cp/Cpk</span></span>
+          </button>
+          <button data-nav="handover" onclick="navigate('handover')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Shift Handover</span></span>
+          </button>
+          <button data-nav="rma" onclick="navigate('rma')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="rotate-ccw" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Customer RMA &amp; CoA</span></span>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="sidebar-label px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Administration</div>
+          <button data-nav="workers" onclick="navigate('workers')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="users" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Workers &amp; RBAC</span></span>
+            <span id="badge-workers" class="sidebar-label text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">0</span>
+          </button>
+          <button data-nav="audit" onclick="navigate('audit')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="history" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Activity &amp; Audit Log</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800">
+        <div class="sidebar-label p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20">
+          <div class="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Local-First Sync Active
+          </div>
+          <p class="text-[11px] text-emerald-600/80 dark:text-emerald-300/70 mt-0.5">All edits saved automatically in browser storage.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- TOPBAR -->
+      <header id="topbar" class="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <div class="flex items-center gap-3 flex-1 min-w-0">
+          <select class="hidden sm:block text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+            <option>Plant 1 — Chennai | Shift A</option>
+            <option>Plant 2 — Coimbatore | Shift B</option>
+          </select>
+          <button onclick="openCommandPalette()" class="w-full max-w-md flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-500 hover:border-indigo-400 transition">
+            <span class="flex items-center gap-2 truncate"><i data-lucide="search" class="w-3.5 h-3.5"></i> Search lots, workers, NCRs...</span>
+            <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-mono">⌘K</kbd>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="toggleTheme()" title="Toggle Dark Mode" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+          <div class="h-6 w-px bg-slate-200 dark:bg-slate-800 mx-1"></div>
+          <div class="flex items-center gap-2.5">
+            <div id="user-avatar" class="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">AD</div>
+            <div class="hidden sm:block leading-tight">
+              <div id="user-name" class="text-xs font-bold">Plant Admin</div>
+              <div id="user-role" class="text-[10px] text-slate-500">Admin</div>
+            </div>
+            <button onclick="signOut()" title="Sign Out" class="ml-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center gap-1">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT -->
+      <main id="main-content" class="flex-1 w-full max-w-none p-4 lg:p-6 overflow-x-hidden"></main>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeModal()">
+    <div id="modal-content" class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto animate-fade-in"></div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+  <script>
+    const STORAGE_KEY = 'zerodefect_os_v25';
+
+    const defaultState = {
+      theme: 'light',
+      dateFilter: '30 days',
+      currentUser: null,
+      workers: [
+        { id: 'W-1', name: 'Plant Admin', username: 'admin', password: 'admin123', code: 'AD-001', role: 'Admin', areas: ['Receiving', 'Line', 'CMM'], status: 'Active' },
+        { id: 'W-2', name: 'Pravin Kumar', username: 'pravin', password: 'pravin123', code: 'QC-101', role: 'Engineer', areas: ['Receiving', 'Line', 'CMM'], status: 'Active' },
+        { id: 'W-3', name: 'Arjun Raj', username: 'arjun.line', password: 'password123', code: 'QC-102', role: 'Engineer', areas: ['Line'], status: 'Active' },
+        { id: 'W-4', name: 'Meera Nair', username: 'meera.cmm', password: 'password123', code: 'QC-103', role: 'Shift Lead', areas: ['CMM'], status: 'Pending Password Reset' },
+        { id: 'W-5', name: 'Karthik V', username: 'karthik.rec', password: 'password123', code: 'QC-104', role: 'Engineer', areas: ['Receiving'], status: 'Active' }
+      ],
+      suppliers: [
+        { id: 'SUP-01', name: 'DMW Forge', ppm: 180, otd: 98.5, status: 'Approved' },
+        { id: 'SUP-02', name: 'RotoMech Ltd', ppm: 640, otd: 93.2, status: 'Watchlist' },
+        { id: 'SUP-03', name: 'Sri Murugan Castings', ppm: 120, otd: 99.1, status: 'Approved' }
+      ],
+      gauges: [
+        { id: 'GM-001', type: 'Digital Vernier 300mm', due: '2027-03-15', status: 'Valid' },
+        { id: 'GM-002', type: 'Micrometer 25-50mm', due: '2027-01-20', status: 'Valid' },
+        { id: 'GM-003', type: 'Bore Gauge 50mm', due: '2026-11-30', status: 'Expired' }
+      ],
+      inspections: [
+        { id: 'RC-00001', area: 'Receiving', supplier: 'DMW Forge', part: 'Casting Housing A1', received: 200, sample: 15, approved: 15, rejected: 0, result: 'Pass', defects: 0, engineer: 'Pravin Kumar', time: '2026-12-22 09:15' },
+        { id: 'RC-00002', area: 'Receiving', supplier: 'RotoMech Ltd', part: 'Casting Housing A2', received: 150, sample: 12, approved: 10, rejected: 2, result: 'Hold', defects: 2, engineer: 'Karthik V', time: '2026-12-22 10:42' },
+        { id: 'LN-00001', area: 'Line', machine: 'CNC-VMC-01', part: 'Rotor Shaft X5', received: 120, sample: 10, approved: 10, rejected: 0, result: 'Pass', defects: 0, engineer: 'Arjun Raj', time: '2026-12-22 11:20' },
+        { id: 'LN-00002', area: 'Line', machine: 'CNC-VMC-02', part: 'Casting Housing A1', received: 90, sample: 9, approved: 6, rejected: 3, result: 'Reject', defects: 3, engineer: 'Pravin Kumar', time: '2026-12-22 12:05' },
+        { id: 'CM-00001', area: 'CMM', machine: 'ZEISS-CMM-01', part: 'Gear Hub G4', received: 40, sample: 5, approved: 5, rejected: 0, result: 'Pass', defects: 0, cpk: '1.68', engineer: 'Meera Nair', time: '2026-12-22 13:10' }
+      ],
+      timesheets: [
+        { id: 'TS-101', worker: 'Pravin Kumar', date: '2026-12-23', shift: 'Shift A', area: 'Receiving', part: 'Casting Housing A1', hours: 4.5, task: 'Incoming lot porosity & visual check', status: 'Approved' },
+        { id: 'TS-102', worker: 'Arjun Raj', date: '2026-12-23', shift: 'Shift A', area: 'In-Process QA', part: 'Rotor Shaft X5', hours: 6.0, task: 'Hourly CNC-VMC-01 dimension monitoring', status: 'Pending' },
+        { id: 'TS-103', worker: 'Meera Nair', date: '2026-12-23', shift: 'Shift A', area: 'CMM', part: 'Gear Hub G4', hours: 5.0, task: 'ZEISS-CMM-01 CPK run & report', status: 'Approved' }
+      ],
+      ncrs: [
+        { id: 'NCR-2026-01', lot: 'RC-00002', part: 'Casting Housing A2', issue: 'Porosity on flange face', severity: 'High', status: 'Open', owner: 'Karthik V', fiveWhy: '1. Gas trapped in mould -> 2. Vent blocked -> 3. Missed PM cleaning' },
+        { id: 'NCR-2026-02', lot: 'LN-00002', part: 'Casting Housing A1', issue: 'Machining burr on bore edge', severity: 'Medium', status: 'In Review', owner: 'Pravin Kumar', fiveWhy: '1. Dull insert -> 2. Exceeded tool life count' }
+      ],
+      spcReadings: [50.01, 50.03, 49.98, 50.02, 50.05, 49.99, 50.04, 50.01, 49.97, 50.02],
+      handovers: [
+        { id: 'HO-01', shift: 'Shift A → Shift B', author: 'Meera Nair', summary: 'Lot RC-00002 on hold for RotoMech porosity. CNC-VMC-02 insert changed.', status: 'Open' }
+      ],
+      shifts: [
+        { name: 'Shift A', time: '06:00 – 14:00', status: 'Open' },
+        { name: 'Shift B', time: '14:00 – 22:00', status: 'Open' },
+        { name: 'Shift C', time: '22:00 – 06:00', status: 'Closed' }
+      ],
+      rmas: [
+        { id: 'RMA-01', customer: 'TVS Auto', part: 'Gear Hub G4', qty: 4, reason: 'Outer OD slightly out of spec', status: 'Investigating' }
+      ],
+      audits: [
+        { time: '2026-12-23 09:00', user: 'Plant Admin', action: 'System initialized', detail: 'ZeroDefect OS v2.5 online', category: 'System' }
+      ]
+    };
+
+    let state = loadState();
+    let currentRoute = 'dashboard';
+    let inspectionFilter = 'All';
+    let activeCharts = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...defaultState, ...parsed };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      updateBadges();
+    }
+
+    function isAdmin() {
+      return state.currentUser && state.currentUser.role === 'Admin';
+    }
+
+    function logAudit(action, detail, category = 'General') {
+      state.audits.unshift({
+        time: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        user: state.currentUser ? state.currentUser.name : 'System',
+        action, detail, category
+      });
+      saveState();
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'info' ? 'bg-slate-800 text-white' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white');
+      el.className = `px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg ${cls} animate-fade-in`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      state.theme = isDark ? 'dark' : 'light';
+      saveState();
+      if (state.currentUser) navigate(currentRoute);
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('w-64');
+      sb.classList.toggle('w-16');
+      document.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden'));
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('login-username').value.trim();
+      const p = document.getElementById('login-password').value;
+      const err = document.getElementById('login-error');
+      const user = (state.workers || []).find(w => w.username === u && w.password === p);
+      if (!user) {
+        err.textContent = 'Invalid username or password. Please try again.';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      state.currentUser = user;
+      saveState();
+      showApp();
+    }
+
+    function signOut() {
+      state.currentUser = null;
+      saveState();
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-username').value = '';
+      document.getElementById('login-password').value = '';
+      document.getElementById('login-error').classList.add('hidden');
+      lucide.createIcons();
+    }
+
+    function showApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      const u = state.currentUser;
+      document.getElementById('user-name').textContent = u.name;
+      document.getElementById('user-role').textContent = u.role;
+      document.getElementById('user-avatar').textContent = u.name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+      updateBadges();
+      navigate('dashboard');
+    }
+
+    function updateBadges() {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('badge-receiving', (state.inspections || []).filter(i => i.area === 'Receiving').length);
+      set('badge-line', (state.inspections || []).filter(i => i.area === 'Line').length);
+      set('badge-cmm', (state.inspections || []).filter(i => i.area === 'CMM').length);
+      set('badge-timesheet', (state.timesheets || []).length);
+      set('badge-ncr', (state.ncrs || []).length);
+      set('badge-workers', (state.workers || []).length);
+    }
+
+    function statusBadge(val) {
+      const map = {
+        Pass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+        Approved: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+        Active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+        Valid: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+        Hold: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+        Watchlist: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+        Pending: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+        'Pending Password Reset': 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+        Reject: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+        Expired: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+        Open: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+        High: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+        Medium: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
+      };
+      return `<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${map[val] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}">${val}</span>`;
+    }
+
+    function kpiCard(title, value, pill, color, icon, subtitle) {
+      const colors = {
+        indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300',
+        emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
+        rose: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
+        amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300'
+      };
+      return `
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${title}</span>
+            <span class="p-2 rounded-xl ${colors[color] || colors.indigo}"><i data-lucide="${icon}" class="w-4 h-4"></i></span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span class="text-2xl font-extrabold tabular-nums tracking-tight">${value}</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${colors[color] || colors.indigo}">${pill}</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">${subtitle}</p>
+        </div>
+      `;
+    }
+
+    function dateFilterBar() {
+      const opts = ['Today', '7 days', '30 days', 'All', 'Custom'];
+      return `
+        <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          ${opts.map(o => `<button onclick="setDateFilter('${o}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.dateFilter === o ? 'bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'}">${o}</button>`).join('')}
+        </div>
+      `;
+    }
+
+    function setDateFilter(val) {
+      state.dateFilter = val;
+      saveState();
+      navigate(currentRoute);
+    }
+
+    function destroyCharts() {
+      activeCharts.forEach(c => { try { c.destroy(); } catch (e) {} });
+      activeCharts = [];
+    }
+
+    function navigate(route) {
+      currentRoute = route;
+      destroyCharts();
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === route;
+        btn.className = `nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition ${active ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`;
+      });
+      const main = document.getElementById('main-content');
+      if (route === 'dashboard') renderDashboard(main);
+      else if (['receiving', 'line', 'cmm'].includes(route)) renderInspectionModule(main, route);
+      else if (route === 'timesheet') renderTimesheetPage(main);
+      else if (route === 'ncr') renderNcrPage(main);
+      else if (route === 'suppliers') renderSuppliersPage(main);
+      else if (route === 'gauges') renderGaugesPage(main);
+      else if (route === 'spc') renderSpcPage(main);
+      else if (route === 'handover') renderHandoverPage(main);
+      else if (route === 'rma') renderRmaPage(main);
+      else if (route === 'workers') renderWorkersPage(main);
+      else if (route === 'audit') renderAuditPage(main);
+      lucide.createIcons();
+    }
+
+    function openModal(html) {
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    function exportData(format) {
+      if (format === 'pdf') { window.print(); return; }
+      const rows = state.inspections || [];
+      let content = '', mime = 'text/plain', ext = format;
+      if (format === 'json') {
+        content = JSON.stringify(state, null, 2);
+        mime = 'application/json';
+      } else {
+        const headers = ['ID', 'Area', 'Supplier/Machine', 'Part', 'Received', 'Sample', 'Approved', 'Rejected', 'Result', 'Engineer', 'Time'];
+        const lines = [headers.join(','), ...rows.map(r => [r.id, r.area, r.supplier || r.machine || '', r.part, r.received, r.sample, r.approved ?? '', r.rejected ?? '', r.result, r.engineer, r.time].join(','))];
+        content = lines.join('\n');
+        mime = format === 'xls' ? 'application/vnd.ms-excel' : 'text/csv';
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.download = `zerodefect-report.${ext}`;
+      a.click();
+      showToast(`Exported ${format.toUpperCase()} report`);
+    }
+
+    // DASHBOARD
+    function renderDashboard(el) {
+      const admin = isAdmin();
+      const list = admin ? state.inspections : state.inspections.filter(i => i.engineer === state.currentUser.name);
+      const passed = list.filter(i => i.result === 'Pass').length;
+      const fpy = list.length ? ((passed / list.length) * 100).toFixed(1) : '0.0';
+      const defects = list.reduce((a, b) => a + (+b.defects || 0), 0);
+
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-bold tracking-tight">${admin ? 'Plant Quality Command Center' : 'My Work Dashboard'}</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Logged in as ${state.currentUser.name} (${state.currentUser.role})</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              ${!admin ? `<button onclick="openUpdateWorkModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Update My Work</button>` : ''}
+              <button onclick="exportData('csv')" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">CSV</button>
+              <button onclick="exportData('xls')" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">Excel</button>
+              <button onclick="exportData('pdf')" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">PDF Report</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">${dateFilterBar()}</div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            ${kpiCard('First Pass Yield (FPY)', fpy + '%', fpy >= 90 ? 'On Target' : 'Needs Focus', fpy >= 90 ? 'emerald' : 'amber', 'check-circle-2', 'Target ≥ 95.0%')}
+            ${kpiCard('Inspections Logged', list.length, state.dateFilter, 'indigo', 'clipboard-check', 'Across visible inspection lots')}
+            ${kpiCard('Defects Found', defects, defects > 0 ? 'Action' : 'Zero Defect', defects > 0 ? 'rose' : 'emerald', 'alert-octagon', 'Total rejected/hold units')}
+            ${kpiCard('Open NCR / CAPA', state.ncrs.length, 'Active', 'rose', 'alert-triangle', 'Pending 8D root-cause closure')}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <h3 class="text-sm font-bold mb-4">Defect Trend vs. Target Limit</h3>
+              <div class="h-64"><canvas id="chart-trend"></canvas></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <h3 class="text-sm font-bold mb-4">Inspections by Area</h3>
+              <div class="h-64"><canvas id="chart-area"></canvas></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const c1 = document.getElementById('chart-trend');
+      if (c1) {
+        activeCharts.push(new Chart(c1, {
+          type: 'line',
+          data: {
+            labels: ['16 Dec', '17 Dec', '18 Dec', '19 Dec', '20 Dec', '21 Dec', '22 Dec'],
+            datasets: [{ label: 'Defects', data: [4, 2, 5, 1, 3, 2, defects], borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.1)', fill: true, tension: 0.35 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        }));
+      }
+      const c2 = document.getElementById('chart-area');
+      if (c2) {
+        activeCharts.push(new Chart(c2, {
+          type: 'doughnut',
+          data: {
+            labels: ['Receiving', 'In-Process QA', 'CMM'],
+            datasets: [{
+              data: [
+                list.filter(i => i.area === 'Receiving').length,
+                list.filter(i => i.area === 'Line').length,
+                list.filter(i => i.area === 'CMM').length
+              ],
+              backgroundColor: ['#4f46e5', '#06b6d4', '#f59e0b']
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        }));
+      }
+    }
+
+    function openUpdateWorkModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <h3 class="text-base font-bold">Update My Work</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitWorkerUpdate(event)" class="p-6 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1.5">Area</label><select id="wu-area" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">${(state.currentUser.areas || ['Receiving']).map(a => `<option>${a}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Part</label><input id="wu-part" value="Casting Housing A1" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div><label class="block text-xs font-semibold mb-1.5">Inspected</label><input id="wu-qty" type="number" value="10" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Defects</label><input id="wu-def" type="number" value="0" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Result</label><select id="wu-res" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"><option>Pass</option><option>Hold</option><option>Reject</option></select></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700">Cancel</button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-600 text-white">Submit Work</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitWorkerUpdate(e) {
+      e.preventDefault();
+      const area = document.getElementById('wu-area').value;
+      const sample = +document.getElementById('wu-qty').value;
+      const defects = +document.getElementById('wu-def').value;
+      const result = document.getElementById('wu-res').value;
+      const id = `WK-${String(state.inspections.length + 1).padStart(5, '0')}`;
+      state.inspections.unshift({
+        id, area, part: document.getElementById('wu-part').value,
+        received: sample, sample, approved: Math.max(0, sample - defects), rejected: defects,
+        defects, result, engineer: state.currentUser.name,
+        time: new Date().toISOString().slice(0, 16).replace('T', ' ')
+      });
+      logAudit('Worker logged work update', `${id} (${area})`, 'Inspection');
+      closeModal();
+      navigate('dashboard');
+      showToast(`Work update ${id} submitted!`);
+    }
+
+    // INSPECTION MODULES (RECEIVING / IN-PROCESS QA / CMM)
+    function renderInspectionModule(el, route) {
+      const titleMap = { receiving: 'Receiving Inspection', line: 'In-Process QA', cmm: 'CMM Inspection' };
+      const areaName = route === 'line' ? 'Line' : (route.charAt(0).toUpperCase() + route.slice(1));
+      const list = (state.inspections || []).filter(i => i.area && i.area.toLowerCase() === route);
+      const isRec = route === 'receiving';
+      const recTotalInspected = list.reduce((a, b) => a + (+b.sample || 0), 0);
+      const recTotalApproved = list.reduce((a, b) => a + (+(b.approved ?? (b.result === 'Pass' ? b.sample : Math.max(0, (b.sample || 0) - (b.defects || 0))))), 0);
+      const recTotalRejected = list.reduce((a, b) => a + (+(b.rejected ?? (b.result === 'Pass' ? 0 : (b.defects || 0)))), 0);
+
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-bold tracking-tight">${titleMap[route]}</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">${list.length} inspection records logged</p>
+            </div>
+            <div class="flex items-center gap-2">
+              ${isAdmin() ? `<button onclick="openNewInspectionModal('${areaName}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"><i data-lucide="plus" class="w-3.5 h-3.5"></i> New Inspection</button>` : `<button onclick="openUpdateWorkModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Update My Work</button>`}
+            </div>
+          </div>
+
+          ${isRec ? `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              ${kpiCard('Total Inspected (Samples)', recTotalInspected, `${list.length} Lots`, 'indigo', 'package-check', 'Sampled from incoming suppliers')}
+              ${kpiCard('Approved Qty', recTotalApproved, 'Accepted', 'emerald', 'check-circle-2', 'Cleared for production')}
+              ${kpiCard('Rejected Qty', recTotalRejected, recTotalRejected > 0 ? 'NCR Risk' : 'Zero Reject', recTotalRejected > 0 ? 'rose' : 'emerald', 'x-circle', 'Quarantined / Hold')}
+            </div>
+          ` : ''}
+
+          <div class="flex items-center gap-2">
+            ${['All', 'Pass', 'Hold', 'Reject'].map(f => `<button onclick="inspectionFilter='${f}';navigate('${route}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border ${inspectionFilter === f ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">${f}</button>`).join('')}
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-800/40">
+                    <th class="px-5 py-3.5">Lot / Ref ID</th>
+                    <th class="px-5 py-3.5">${isRec ? 'Supplier' : 'Machine / Cell'}</th>
+                    <th class="px-5 py-3.5">Part</th>
+                    <th class="px-5 py-3.5 text-right">${isRec ? 'Received / Inspected' : 'Qty / Sample'}</th>
+                    ${isRec ? `<th class="px-5 py-3.5 text-right">Approved</th><th class="px-5 py-3.5 text-right">Rejected</th>` : ''}
+                    <th class="px-5 py-3.5">Result</th>
+                    <th class="px-5 py-3.5">Inspector</th>
+                    <th class="px-5 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                  ${list.filter(i => inspectionFilter === 'All' || i.result === inspectionFilter).map(i => {
+                    const appQty = i.approved ?? (i.result === 'Pass' ? i.sample : Math.max(0, (i.sample || 0) - (i.defects || 0)));
+                    const rejQty = i.rejected ?? (i.result === 'Pass' ? 0 : (i.defects || 0));
+                    return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
+                      <td class="px-5 py-3.5 font-mono font-semibold text-xs">${i.id}</td>
+                      <td class="px-5 py-3.5 text-xs">${i.supplier || i.machine || 'In-Process Cell'}</td>
+                      <td class="px-5 py-3.5 text-xs font-medium">${i.part}</td>
+                      <td class="px-5 py-3.5 text-right text-xs tabular-nums">${i.received} / ${i.sample}</td>
+                      ${isRec ? `<td class="px-5 py-3.5 text-right text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">${appQty}</td><td class="px-5 py-3.5 text-right text-xs font-semibold tabular-nums text-rose-600 dark:text-rose-400">${rejQty}</td>` : ''}
+                      <td class="px-5 py-3.5">${statusBadge(i.result)}</td>
+                      <td class="px-5 py-3.5 text-xs">${i.engineer}</td>
+                      <td class="px-5 py-3.5 text-right">
+                        <div class="inline-flex items-center gap-1">
+                          ${isRec ? `<button onclick="openQrTagModal('${i.id}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 inline-flex items-center gap-1"><i data-lucide="qr-code" class="w-3 h-3"></i> QR Tag</button>` : ''}
+                          ${isAdmin() ? `<button onclick="deleteInspection('${i.id}', '${route}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                        </div>
+                      </td>
+                    </tr>`;
+                  }).join('') || `<tr><td colspan="${isRec ? 9 : 7}" class="px-5 py-8 text-center text-xs text-slate-500">No inspection records match this filter.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openNewInspectionModal(area) {
+      const isRec = area === 'Receiving';
+      const supplierOpts = (state.suppliers || []).map(s => `<option value="${s.name}">${s.name}</option>`).join('') || `<option value="General Supplier">General Supplier</option>`;
+      const partOpts = ['Casting Housing A1', 'Casting Housing A2', 'Rotor Shaft X5', 'Gear Hub G4', 'Bearing Cap B2'].map(p => `<option value="${p}">${p}</option>`).join('');
+      const gaugeOpts = (state.gauges || []).map(g => `<option value="${g.id}" ${g.status === 'Expired' ? 'disabled' : ''}>${g.id} — ${g.type} (${g.status}${g.status === 'Expired' ? ' - BLOCKED' : ''})</option>`).join('');
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <h3 class="text-base font-bold">New ${area === 'Line' ? 'In-Process QA' : area + ' Inspection'}</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitInspection(event, '${area}')" class="p-6 space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div><label class="block text-xs font-semibold mb-1.5">Part Selection *</label><select id="ins-part" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">${partOpts}</select></div>
+            <div>
+              <label class="block text-xs font-semibold mb-1.5">${isRec ? 'Supplier Selection *' : 'Machine'}</label>
+              ${isRec ? `<select id="ins-meta" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">${supplierOpts}</select>` : `<input id="ins-meta" value="CNC-VMC-01" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" />`}
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div><label class="block text-xs font-semibold mb-1.5">Received Qty</label><input id="ins-qty" type="number" value="100" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Inspected Qty</label><input id="ins-sample" type="number" value="10" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Result</label><select id="ins-result" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"><option>Pass</option><option>Hold</option><option>Reject</option></select></div>
+          </div>
+          ${isRec ? `
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1.5">Approved Qty</label><input id="ins-approved" type="number" min="0" value="10" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Rejected Qty</label><input id="ins-rejected" type="number" min="0" value="0" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+          </div>` : ''}
+          <div><label class="block text-xs font-semibold mb-1.5">Gauge Used</label><select id="ins-gauge" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">${gaugeOpts}</select></div>
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700">Cancel</button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white">Save Inspection</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitInspection(e, area) {
+      e.preventDefault();
+      const prefix = { Receiving: 'RC', Line: 'LN', CMM: 'CM' }[area] || 'IN';
+      const id = `${prefix}-${String(state.inspections.length + 1).padStart(5, '0')}`;
+      const result = document.getElementById('ins-result').value;
+      const sample = +document.getElementById('ins-sample').value;
+      const appEl = document.getElementById('ins-approved');
+      const rejEl = document.getElementById('ins-rejected');
+      const approved = appEl ? +appEl.value : (result === 'Pass' ? sample : 0);
+      const rejected = rejEl ? +rejEl.value : (result === 'Pass' ? 0 : 1);
+      state.inspections.unshift({
+        id, area,
+        supplier: area === 'Receiving' ? document.getElementById('ins-meta').value : undefined,
+        machine: area !== 'Receiving' ? document.getElementById('ins-meta').value : undefined,
+        part: document.getElementById('ins-part').value,
+        received: +document.getElementById('ins-qty').value,
+        sample, approved, rejected, result, defects: rejected,
+        engineer: state.currentUser.name,
+        time: new Date().toISOString().slice(0, 16).replace('T', ' ')
+      });
+      logAudit(`Logged ${area === 'Line' ? 'In-Process QA' : area + ' Inspection'}`, `${id} — ${result}`, 'Inspection');
+      closeModal();
+      navigate(area.toLowerCase());
+      showToast(`Inspection ${id} saved (${result})`);
+    }
+
+    function deleteInspection(id, route) {
+      state.inspections = state.inspections.filter(i => i.id !== id);
+      logAudit('Deleted inspection', id, 'Inspection');
+      navigate(route);
+      showToast(`Deleted ${id}`, 'info');
+    }
+
+    function openQrTagModal(id) {
+      const i = state.inspections.find(x => x.id === id);
+      if (!i) return;
+      openModal(`
+        <div class="p-6 text-center space-y-4">
+          <h3 class="text-base font-bold">Lot QR Tag — ${i.id}</h3>
+          <div class="inline-block p-4 bg-white rounded-2xl border border-slate-200">
+            <svg width="120" height="120" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg">
+              <rect width="12" height="12" fill="#fff"/>
+              <path d="M1 1h3v3H1zM8 1h3v3H8zM1 8h3v3H1zM5 1h2v1H5zM5 3h1v2H5zM7 5h2v2H7zM5 8h2v3H5zM9 7h2v1H9zM8 9h3v2H8z" fill="#0f172a"/>
+            </svg>
+          </div>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+            <div><strong>Part:</strong> ${i.part}</div>
+            <div><strong>Supplier:</strong> ${i.supplier || 'Internal'}</div>
+            <div><strong>Status:</strong> ${i.result}</div>
+          </div>
+          <div class="flex justify-center gap-2">
+            <button onclick="window.print()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white">Print Tag</button>
+            <button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700">Close</button>
+          </div>
+        </div>
+      `);
+    }
+
+    // TIMESHEET
+    function renderTimesheetPage(el) {
+      if (!state.timesheets) state.timesheets = [];
+      const admin = isAdmin();
+      const list = admin ? state.timesheets : state.timesheets.filter(t => t.worker === state.currentUser.name);
+      const totalHours = list.reduce((a, b) => a + (+b.hours || 0), 0);
+
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-bold tracking-tight">Timesheet &amp; Shift Hours</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">${totalHours.toFixed(1)} hrs logged across ${list.length} entries</p>
+            </div>
+            <button onclick="openAddTimesheetModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Log Timesheet Entry
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            ${kpiCard('Total Hours Logged', totalHours.toFixed(1) + 'h', state.dateFilter, 'indigo', 'clock', 'All visible shift entries')}
+            ${kpiCard('Approved Entries', list.filter(t => t.status === 'Approved').length, 'Verified', 'emerald', 'check-circle-2', 'Signed off by Plant Admin')}
+            ${kpiCard('Pending Approval', list.filter(t => t.status !== 'Approved').length, 'Review', 'amber', 'hourglass', 'Awaiting Admin sign-off')}
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/70 dark:bg-slate-800/40">
+                    <th class="px-5 py-3.5">ID</th>
+                    <th class="px-5 py-3.5">Worker</th>
+                    <th class="px-5 py-3.5">Date / Shift</th>
+                    <th class="px-5 py-3.5">Area &amp; Part</th>
+                    <th class="px-5 py-3.5">Task Description</th>
+                    <th class="px-5 py-3.5 text-right">Hours</th>
+                    <th class="px-5 py-3.5">Status</th>
+                    ${admin ? `<th class="px-5 py-3.5 text-right">Actions</th>` : ''}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                  ${list.map(t => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
+                      <td class="px-5 py-3.5 font-mono font-semibold text-xs">${t.id}</td>
+                      <td class="px-5 py-3.5 text-xs font-medium">${t.worker}</td>
+                      <td class="px-5 py-3.5 text-xs"><div>${t.date}</div><div class="text-slate-500">${t.shift}</div></td>
+                      <td class="px-5 py-3.5 text-xs"><div class="font-semibold">${t.area}</div><div class="text-slate-500">${t.part}</div></td>
+                      <td class="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-400">${t.task}</td>
+                      <td class="px-5 py-3.5 text-right text-xs font-bold tabular-nums">${(+t.hours).toFixed(1)}h</td>
+                      <td class="px-5 py-3.5">${statusBadge(t.status === 'Approved' ? 'Pass' : 'Hold')}</td>
+                      ${admin ? `<td class="px-5 py-3.5 text-right"><div class="inline-flex items-center gap-1">${t.status !== 'Approved' ? `<button onclick="approveTimesheet('${t.id}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">Approve</button>` : ''}<button onclick="deleteTimesheet('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>` : ''}
+                    </tr>
+                  `).join('') || `<tr><td colspan="${admin ? 8 : 7}" class="px-5 py-8 text-center text-xs text-slate-500">No timesheet entries yet.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openAddTimesheetModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <h3 class="text-base font-bold">Log Timesheet Entry</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitTimesheet(event)" class="p-6 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1.5">Date</label><input id="ts-date" type="date" value="${new Date().toISOString().slice(0, 10)}" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Shift</label><select id="ts-shift" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"><option>Shift A</option><option>Shift B</option><option>Shift C</option></select></div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1.5">Area</label>
+              <select id="ts-area" onchange="document.getElementById('ts-area-other-wrap').classList.toggle('hidden', this.value !== 'Other'); document.getElementById('ts-area-other').required = (this.value === 'Other');" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                <option>Receiving</option>
+                <option>In-Process QA</option>
+                <option>CMM</option>
+                <option value="Other">Other (Manual Entry)</option>
+              </select>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1.5">Part</label><input id="ts-part" value="Casting Housing A1" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Hours</label><input id="ts-hours" type="number" step="0.5" min="0.5" max="12" value="4" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+          </div>
+          <div id="ts-area-other-wrap" class="hidden">
+            <label class="block text-xs font-semibold mb-1.5">Custom Area Name *</label>
+            <input id="ts-area-other" type="text" placeholder="Type custom area (e.g. Packaging, Final Dispatch, Rework Bay)" class="w-full px-3 py-2 text-sm rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1.5">Task Category</label>
+              <select id="ts-category" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                <option>Regular Inspection</option>
+                <option>Rework / Sorting</option>
+                <option>Customer Audit</option>
+                <option>Tooling / Setup</option>
+                <option>Documentation</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1.5">Machine / Lot Ref (Optional)</label>
+              <input id="ts-ref" type="text" placeholder="e.g. CNC-VMC-01 or RC-00002" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" />
+            </div>
+          </div>
+          <div><label class="block text-xs font-semibold mb-1.5">Work / Task Description *</label><textarea id="ts-task" rows="2" required placeholder="e.g. Receiving lot inspection and supplier report check" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></textarea></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700">Cancel</button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white">Save Entry</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitTimesheet(e) {
+      e.preventDefault();
+      const id = 'TS-' + (101 + state.timesheets.length);
+      const selectedArea = document.getElementById('ts-area').value;
+      const area = selectedArea === 'Other'
+        ? (document.getElementById('ts-area-other').value.trim() || 'Other')
+        : selectedArea;
+      const category = document.getElementById('ts-category').value;
+      const ref = document.getElementById('ts-ref').value.trim();
+      const taskNote = document.getElementById('ts-task').value.trim();
+      state.timesheets.unshift({
+        id, worker: state.currentUser.name,
+        date: document.getElementById('ts-date').value,
+        shift: document.getElementById('ts-shift').value,
+        area,
+        part: document.getElementById('ts-part').value,
+        hours: +document.getElementById('ts-hours').value,
+        task: `[${category}]${ref ? ' (' + ref + ')' : ''} ${taskNote}`,
+        status: isAdmin() ? 'Approved' : 'Pending'
+      });
+      logAudit('Logged timesheet entry', `${id} — ${area}`, 'Timesheet');
+      closeModal();
+      navigate('timesheet');
+      showToast(`Timesheet ${id} logged!`);
+    }
+
+    function approveTimesheet(id) {
+      const t = state.timesheets.find(x => x.id === id);
+      if (t) { t.status = 'Approved'; logAudit('Approved timesheet', id, 'Timesheet'); navigate('timesheet'); showToast(`Timesheet ${id} approved!`); }
+    }
+
+    function deleteTimesheet(id) {
+      state.timesheets = state.timesheets.filter(x => x.id !== id);
+      logAudit('Deleted timesheet', id, 'Timesheet');
+      navigate('timesheet');
+      showToast(`Deleted ${id}`, 'info');
+    }
+
+    // WORKERS & RBAC
+    function renderWorkersPage(el) {
+      const admin = isAdmin();
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-bold tracking-tight">Workers &amp; RBAC Console</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Create worker credentials, assign inspection areas, and manage access.</p>
+            </div>
+            ${admin ? `<button onclick="openAddWorkerModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"><i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add New Engineer / Worker</button>` : ''}
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/70 dark:bg-slate-800/40">
+                    <th class="px-5 py-3.5">Worker / Inspector</th>
+                    <th class="px-5 py-3.5">Role</th>
+                    <th class="px-5 py-3.5">Assigned Areas</th>
+                    <th class="px-5 py-3.5">Status</th>
+                    ${admin ? `<th class="px-5 py-3.5 text-right">Actions</th>` : ''}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                  ${state.workers.map(w => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
+                      <td class="px-5 py-3.5"><div class="font-semibold text-xs">${w.name}</div><div class="text-[11px] text-slate-500">@${w.username} • ${w.code}</div></td>
+                      <td class="px-5 py-3.5 text-xs font-medium">${w.role}</td>
+                      <td class="px-5 py-3.5"><div class="flex flex-wrap gap-1">${(w.areas || []).map(a => `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold">${a === 'Line' ? 'In-Process QA' : a}</span>`).join('')}</div></td>
+                      <td class="px-5 py-3.5">${statusBadge(w.status)}</td>
+                      ${admin ? `<td class="px-5 py-3.5 text-right">${w.role !== 'Admin' ? `<button onclick="deleteWorker('${w.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-[11px] text-slate-400">Protected</span>'}</td>` : ''}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openAddWorkerModal() {
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <h3 class="text-base font-bold">Add New Worker / Engineer</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitWorker(event)" class="p-6 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1.5">Full Name *</label><input id="wk-name" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Username *</label><input id="wk-user" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1.5">Inspector Code</label><input id="wk-code" value="QC-105" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Temporary Password *</label><input id="wk-pass" required minlength="6" value="Temp@123" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" /></div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Assigned Areas</label>
+            <div class="flex gap-4 text-xs">
+              <label class="flex items-center gap-1.5"><input type="checkbox" name="wk-area" value="Receiving" checked /> Receiving</label>
+              <label class="flex items-center gap-1.5"><input type="checkbox" name="wk-area" value="Line" /> In-Process QA</label>
+              <label class="flex items-center gap-1.5"><input type="checkbox" name="wk-area" value="CMM" /> CMM</label>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700">Cancel</button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white">Create Worker</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitWorker(e) {
+      e.preventDefault();
+      const areas = [...document.querySelectorAll('input[name="wk-area"]:checked')].map(c => c.value);
+      const id = 'W-' + (state.workers.length + 1);
+      state.workers.push({
+        id, name: document.getElementById('wk-name').value.trim(),
+        username: document.getElementById('wk-user').value.trim(),
+        password: document.getElementById('wk-pass').value,
+        code: document.getElementById('wk-code').value.trim(),
+        role: 'Engineer', areas: areas.length ? areas : ['Receiving'], status: 'Active'
+      });
+      logAudit('Created worker account', document.getElementById('wk-user').value.trim(), 'RBAC');
+      closeModal();
+      navigate('workers');
+      showToast('Worker created!');
+    }
+
+    function deleteWorker(id) {
+      state.workers = state.workers.filter(w => w.id !== id);
+      logAudit('Removed worker', id, 'RBAC');
+      navigate('workers');
+      showToast('Worker removed', 'info');
+    }
+
+    // NCR, SUPPLIERS, GAUGES, SPC, HANDOVER, RMA, AUDIT
+    function renderNcrPage(el) {
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div class="flex items-center justify-between">
+            <div><h1 class="text-2xl font-bold tracking-tight">NCR &amp; 8D / CAPA</h1><p class="text-sm text-slate-500">Non-conformance tracking &amp; 5-Why root cause analysis</p></div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.ncrs.map(n => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3 shadow-sm">
+                <div class="flex items-center justify-between"><span class="font-mono text-xs font-bold">${n.id} • Lot ${n.lot}</span>${statusBadge(n.severity)}</div>
+                <div class="text-sm font-bold">${n.part} — ${n.issue}</div>
+                <div class="text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl"><strong>5-Why:</strong> ${n.fiveWhy}</div>
+                <div class="flex items-center justify-between text-xs"><span class="text-slate-500">Owner: ${n.owner}</span>${statusBadge(n.status)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSuppliersPage(el) {
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div><h1 class="text-2xl font-bold tracking-tight">Supplier Quality Scorecards</h1></div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/70 dark:bg-slate-800/40"><th class="px-5 py-3.5">ID</th><th class="px-5 py-3.5">Supplier</th><th class="px-5 py-3.5 text-right">PPM</th><th class="px-5 py-3.5 text-right">OTD %</th><th class="px-5 py-3.5">Status</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                ${state.suppliers.map(s => `<tr><td class="px-5 py-3.5 font-mono font-semibold">${s.id}</td><td class="px-5 py-3.5 font-semibold">${s.name}</td><td class="px-5 py-3.5 text-right tabular-nums">${s.ppm}</td><td class="px-5 py-3.5 text-right tabular-nums">${s.otd}%</td><td class="px-5 py-3.5">${statusBadge(s.status)}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGaugesPage(el) {
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div><h1 class="text-2xl font-bold tracking-tight">Calibration &amp; Gauge Control</h1></div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/70 dark:bg-slate-800/40"><th class="px-5 py-3.5">Gauge ID</th><th class="px-5 py-3.5">Type</th><th class="px-5 py-3.5">Due Date</th><th class="px-5 py-3.5">Status</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                ${state.gauges.map(g => `<tr><td class="px-5 py-3.5 font-mono font-semibold">${g.id}</td><td class="px-5 py-3.5">${g.type}</td><td class="px-5 py-3.5 tabular-nums">${g.due}</td><td class="px-5 py-3.5">${statusBadge(g.status)}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSpcPage(el) {
+      const vals = state.spcReadings || [50.01, 50.02];
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div><h1 class="text-2xl font-bold tracking-tight">SPC &amp; Process Capability (Cp/Cpk)</h1><p class="text-sm text-slate-500">Live X-bar control chart (Nominal: 50.00 mm, UCL: 50.08, LCL: 49.92)</p></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            ${kpiCard('Cp', '1.72', 'Capable', 'emerald', 'trending-up', 'Target ≥ 1.33')}
+            ${kpiCard('Cpk', '1.68', 'Centered', 'emerald', 'target', 'Target ≥ 1.33')}
+            ${kpiCard('Samples', vals.length, 'Active', 'indigo', 'activity', 'Live readings')}
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm h-72"><canvas id="chart-spc"></canvas></div>
+        </div>
+      `;
+      const c = document.getElementById('chart-spc');
+      if (c) {
+        activeCharts.push(new Chart(c, {
+          type: 'line',
+          data: {
+            labels: vals.map((_, i) => 'S' + (i + 1)),
+            datasets: [{ label: 'Measurement (mm)', data: vals, borderColor: '#4f46e5', tension: 0.25 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        }));
+      }
+    }
+
+    function renderHandoverPage(el) {
+      const admin = isAdmin();
+      if (!state.shifts) {
+        state.shifts = [
+          { name: 'Shift A', time: '06:00 – 14:00', status: 'Open' },
+          { name: 'Shift B', time: '14:00 – 22:00', status: 'Open' },
+          { name: 'Shift C', time: '22:00 – 06:00', status: 'Closed' }
+        ];
+      }
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-bold tracking-tight">Shift Handover &amp; SLA</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">
+                ${admin ? 'Full Admin control over open/closed shifts, handover status, and shift transitions.' : 'Read-only view of active shifts and handover notes.'}
+              </p>
+            </div>
+            ${admin ? `<button onclick="openAddHandoverModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"><i data-lucide="plus" class="w-3.5 h-3.5"></i> New Shift Handover</button>` : ''}
+          </div>
+
+          <!-- Shift Open / Close Control Panel -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            ${state.shifts.map((s, idx) => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold">${s.name}</div>
+                  <div class="text-xs text-slate-500">${s.time}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${statusBadge(s.status === 'Open' ? 'Active' : 'Reject')}
+                  ${admin ? `
+                    <button onclick="toggleShiftState(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${s.status === 'Open' ? 'border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10' : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-500/30 dark:hover:bg-emerald-500/10'}">
+                      ${s.status === 'Open' ? 'Close Shift' : 'Open Shift'}
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Handover Records -->
+          <div class="space-y-3">
+            ${state.handovers.length ? state.handovers.map(h => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-xs font-bold text-slate-400">${h.id}</span>
+                    ${admin ? `
+                      <select onchange="changeHandoverShift('${h.id}', this.value)" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                        ${['Shift A → Shift B', 'Shift B → Shift C', 'Shift C → Shift A'].map(opt => `<option ${h.shift === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                      </select>
+                    ` : `<span class="font-bold text-sm">${h.shift}</span>`}
+                    <span class="text-xs text-slate-500">— ${h.author}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    ${statusBadge(h.status === 'Open' ? 'Open' : 'Approved')}
+                    ${admin ? `
+                      <button onclick="toggleHandoverStatus('${h.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        ${h.status === 'Open' ? 'Mark Closed' : 'Reopen'}
+                      </button>
+                      <button onclick="deleteHandover('${h.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600" title="Delete Handover">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-400">${h.summary}</p>
+              </div>
+            `).join('') : `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-500">No shift handovers recorded.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleShiftState(idx) {
+      if (!isAdmin()) return;
+      const s = state.shifts[idx];
+      s.status = s.status === 'Open' ? 'Closed' : 'Open';
+      logAudit(`Shift ${s.status}`, `${s.name} (${s.time})`, 'Shift Control');
+      saveState();
+      navigate('handover');
+      showToast(`${s.name} is now ${s.status}`);
+    }
+
+    function openAddHandoverModal() {
+      if (!isAdmin()) return;
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <h3 class="text-base font-bold">New Shift Handover</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitHandover(event)" class="p-6 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1.5">Shift Transition</label>
+              <select id="ho-shift" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                <option>Shift A → Shift B</option>
+                <option>Shift B → Shift C</option>
+                <option>Shift C → Shift A</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1.5">Status</label>
+              <select id="ho-status" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                <option>Open</option>
+                <option>Closed</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Handover Summary / SLA Notes *</label>
+            <textarea id="ho-summary" rows="3" required placeholder="e.g. Hold lots, machine tool changes, pending inspections..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700">Cancel</button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white">Save Handover</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitHandover(e) {
+      e.preventDefault();
+      const id = 'HO-' + String(state.handovers.length + 1).padStart(2, '0');
+      const shift = document.getElementById('ho-shift').value;
+      const status = document.getElementById('ho-status').value;
+      const summary = document.getElementById('ho-summary').value.trim();
+      state.handovers.unshift({ id, shift, author: state.currentUser.name, summary, status });
+      logAudit('Created shift handover', `${id} (${shift})`, 'Shift Control');
+      closeModal();
+      navigate('handover');
+      showToast(`Handover ${id} created`);
+    }
+
+    function changeHandoverShift(id, newShift) {
+      if (!isAdmin()) return;
+      const h = state.handovers.find(x => x.id === id);
+      if (h) {
+        h.shift = newShift;
+        logAudit('Changed handover shift', `${id} → ${newShift}`, 'Shift Control');
+        saveState();
+        showToast(`${id} moved to ${newShift}`);
+      }
+    }
+
+    function toggleHandoverStatus(id) {
+      if (!isAdmin()) return;
+      const h = state.handovers.find(x => x.id === id);
+      if (h) {
+        h.status = h.status === 'Open' ? 'Closed' : 'Open';
+        logAudit(`Handover ${h.status}`, id, 'Shift Control');
+        saveState();
+        navigate('handover');
+        showToast(`${id} marked ${h.status}`);
+      }
+    }
+
+    function deleteHandover(id) {
+      if (!isAdmin()) return;
+      state.handovers = state.handovers.filter(x => x.id !== id);
+      logAudit('Deleted shift handover', id, 'Shift Control');
+      saveState();
+      navigate('handover');
+      showToast(`Deleted ${id}`, 'info');
+    }
+
+    function renderRmaPage(el) {
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div><h1 class="text-2xl font-bold tracking-tight">Customer RMA &amp; CoA</h1></div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/70 dark:bg-slate-800/40"><th class="px-5 py-3.5">RMA ID</th><th class="px-5 py-3.5">Customer</th><th class="px-5 py-3.5">Part</th><th class="px-5 py-3.5">Reason</th><th class="px-5 py-3.5">Status</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                ${state.rmas.map(r => `<tr><td class="px-5 py-3.5 font-mono font-semibold">${r.id}</td><td class="px-5 py-3.5">${r.customer}</td><td class="px-5 py-3.5">${r.part}</td><td class="px-5 py-3.5">${r.reason}</td><td class="px-5 py-3.5">${statusBadge(r.status)}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAuditPage(el) {
+      const admin = isAdmin();
+      const currentName = state.currentUser ? state.currentUser.name : '';
+      const list = admin
+        ? (state.audits || [])
+        : (state.audits || []).filter(a => a.user === currentName);
+
+      el.innerHTML = `
+        <div class="animate-fade-in space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">${admin ? 'Activity &amp; Audit Log' : 'My Activity Log'}</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              ${admin
+                ? `Showing all activity (${list.length} records) — Admin &amp; Worker actions`
+                : `Showing only your activity (${list.length} records) as ${currentName}`}
+            </p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 shadow-sm">
+            ${list.length ? list.map(a => `
+              <div class="px-5 py-3.5 flex items-center justify-between gap-4 text-xs">
+                <div><span class="font-semibold">${a.action}</span> <span class="text-slate-500">— ${a.detail}</span></div>
+                <div class="text-slate-400 tabular-nums shrink-0">${a.user} • ${a.time}</div>
+              </div>
+            `).join('') : `
+              <div class="px-5 py-8 text-center text-xs text-slate-500">No activity recorded yet.</div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function openCommandPalette() {
+      const items = [
+        { label: 'Command Center', sub: 'Dashboard & KPIs', run: () => navigate('dashboard') },
+        { label: 'Receiving Inspection', sub: 'Supplier, part, approved/rejected', run: () => navigate('receiving') },
+        { label: 'In-Process QA', sub: 'Hourly line checks', run: () => navigate('line') },
+        { label: 'CMM Inspection', sub: 'CMM & Cp/Cpk', run: () => navigate('cmm') },
+        { label: 'Timesheet', sub: 'Shift hours log', run: () => navigate('timesheet') },
+        { label: 'Workers & RBAC', sub: 'Manage users', run: () => navigate('workers') },
+        { label: 'NCR & 8D CAPA', sub: 'Non-conformances', run: () => navigate('ncr') }
+      ];
+      openModal(`
+        <div class="p-4 space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 px-2">Quick Navigation</div>
+          ${items.map((it, idx) => `<button onclick="closeModal(); (${it.run.toString()})()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between"><div><div class="text-sm font-semibold">${it.label}</div><div class="text-[11px] text-slate-500">${it.sub}</div></div><i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i></button>`).join('')}
+        </div>
+      `);
+    }
+
+    window.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && state.currentUser) {
+        e.preventDefault();
+        openCommandPalette();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (state.theme === 'dark') document.documentElement.classList.add('dark');
+      if (state.currentUser) showApp();
+      else lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
